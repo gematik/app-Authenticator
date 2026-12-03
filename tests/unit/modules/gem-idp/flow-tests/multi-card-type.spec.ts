@@ -72,7 +72,7 @@ describe('AuthFlow multi-card-type.spec.ts', () => {
 
   it('should create a queue of auth flows', async () => {
     // call function once, this will run for HBA and put the SMC-B into the queue
-    await expect(wrapper.vm.createQueue(new Event('message'), args)).rejects.toThrow('stop the flow');
+    await expect(wrapper.vm.createQueue(args)).rejects.toThrow('stop the flow');
 
     // FIXME, this is wrong! Must be 0 as the first flow fails
     const authQueue = wrapper.vm.authQueue;

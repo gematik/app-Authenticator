@@ -26,7 +26,7 @@ import { IPC_GET_PROXY } from '@/constants';
 import { PROXY_AUTH_TYPES, PROXY_SETTINGS_CONFIG } from '@/config';
 import fs from 'node:fs';
 import { logger } from '@/main/services/logging';
-import { APP_CA_CHAIN_IDP, APP_CONFIG_DATA } from '@/main/preload-api';
+import { APP_CA_CHAIN_IDP, APP_CONFIG_DATA, assertPreloadReadable } from '@/main/preload-api';
 import { matches as ipMatches } from 'ip-matching';
 import { minimatch } from 'minimatch';
 import * as dns from 'node:dns';
@@ -185,6 +185,7 @@ function getProxyCertificate(): string | undefined {
 
   if (isClientCertAuth && clientCertPathExists) {
     try {
+      assertPreloadReadable(proxyCertificatePath);
       const certificate = fs.readFileSync(proxyCertificatePath, 'utf8');
       logger.info('Proxy client certificate loaded');
       return certificate;
