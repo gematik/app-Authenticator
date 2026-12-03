@@ -24,7 +24,7 @@ import fs from 'fs';
 
 import { TLS_AUTH_TYPE } from '@/@types/common-types';
 import { ENTRY_OPTIONS_CONFIG_GROUP, TLS_AUTH_TYPE_CONFIG } from '@/config';
-import { APP_CONFIG_DATA } from '@/main/preload-api';
+import { APP_CONFIG_DATA, assertPreloadReadable } from '@/main/preload-api';
 import { logger } from '@/main/services/logging';
 
 export function toCertArray(input: string | Buffer | (string | Buffer)[] | undefined): (string | Buffer)[] {
@@ -46,6 +46,7 @@ export const putP12Config = (): { pfx?: Buffer; passphrase?: string } => {
   const pfxPassword = APP_CONFIG_DATA[ENTRY_OPTIONS_CONFIG_GROUP.TLS_PFX_PASSWORD];
 
   if (pfxFile && typeof pfxFile === 'string') {
+    assertPreloadReadable(pfxFile);
     return {
       pfx: fs.readFileSync(pfxFile),
       passphrase: typeof pfxPassword === 'string' ? pfxPassword : undefined,

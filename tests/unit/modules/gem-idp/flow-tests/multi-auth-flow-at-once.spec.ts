@@ -75,10 +75,10 @@ describe('AuthFlow multi-auth-flow-at-once.spec.ts', () => {
 
   it('should create a queue of auth flows', async () => {
     // Call createQueue function three times with a delay
-    await expect(wrapper.vm.createQueue(new Event('message'), args)).rejects.toThrow('stop the flow');
+    await expect(wrapper.vm.createQueue(args)).rejects.toThrow('stop the flow');
 
-    await wrapper.vm.createQueue(new Event('message'), args);
-    await wrapper.vm.createQueue(new Event('message'), args);
+    await wrapper.vm.createQueue(args);
+    await wrapper.vm.createQueue(args);
 
     const authQueue = wrapper.vm.authQueue;
     expect(authQueue.length).toBe(2);

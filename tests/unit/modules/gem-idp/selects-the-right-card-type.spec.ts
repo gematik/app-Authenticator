@@ -85,7 +85,7 @@ describe('AuthFlow.vue', () => {
 
     try {
       // Call the function
-      await wrapper.vm.startAuthenticationFlow(new Event('test'), args);
+      await wrapper.vm.startAuthenticationFlow(args);
     } catch (error) {
       // Expect the error to be our mock error
       expect(error).toEqual(new Error('Exit'));
@@ -126,7 +126,7 @@ describe('AuthFlow.vue', () => {
 
     try {
       // Call the function
-      await wrapper.vm.startAuthenticationFlow(new Event('test'), args);
+      await wrapper.vm.startAuthenticationFlow(args);
     } catch (error) {
       // Expect the error to be our mock error
       expect(error).toEqual(new Error('Exit'));
@@ -164,7 +164,7 @@ describe('AuthFlow.vue', () => {
 
     try {
       // Call the function
-      await wrapper.vm.startAuthenticationFlow(new Event('test'), args);
+      await wrapper.vm.startAuthenticationFlow(args);
     } catch (error) {
       // Expect the error to be our mock error
       expect(error).toEqual(new Error('Exit'));

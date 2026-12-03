@@ -39,6 +39,9 @@ describe('getCardTypeFromScope – multi-card queueing', () => {
     // first card is HBA, SMC-B is enqueued for the Authenticator to run next
     expect(cardType).toBe(ECardTypes.HBA);
     expect(createQueue).toHaveBeenCalledTimes(1);
+    expect(createQueue).toHaveBeenCalledWith(
+      expect.objectContaining({ challenge_path: expect.stringContaining('cardType=' + ECardTypes.SMCB) }),
+    );
   });
 
   it('does NOT queue the second card in server mode (the RP drives it)', async () => {
