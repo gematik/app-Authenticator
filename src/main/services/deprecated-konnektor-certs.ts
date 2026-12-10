@@ -32,6 +32,8 @@ export const DEPRECATED_KONNEKTOR_CERTS = [
   'AUTH.GEM.KOMP-CA7.pem',
   // These are deprecated:
   'GEM.KOMP-CA3.pem',
+  'GEM.KOMP-CA5.pem',
+  'GEM.RCA2.pem',
   'GEM.RCA2-CROSS-GEM.RCA3.pem',
   'GEM.RCA2-CROSS-GEM.RCA6.pem',
   'GEM.RCA5-CROSS-GEM.RCA6.pem',

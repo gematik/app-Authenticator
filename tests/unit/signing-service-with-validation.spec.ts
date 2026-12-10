@@ -39,13 +39,15 @@ jest.mock('@/renderer/modules/gem-idp/services/certificate-validation-service', 
 const MOCK_CARD_CERTIFICATE = 'mockCardCertificate';
 const MOCK_CHALLENGE = 'mockChallenge';
 
+const mockedIsCertificateValid = jest.mocked(certificateValidationService.isCertificateValid);
+
 describe('Signing Service with Certificate Validation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('should create unsigned JWS when certificate is valid', async () => {
-    (certificateValidationService.isCertificateValid as jest.Mock).mockResolvedValue(true);
+    mockedIsCertificateValid.mockResolvedValue({ isValid: true, roleList: [] });
 
     const result = await createUnsignedJws(MOCK_CARD_CERTIFICATE, MOCK_CHALLENGE);
 
@@ -56,7 +58,7 @@ describe('Signing Service with Certificate Validation', () => {
   });
 
   it('should throw UserfacingError when certificate is invalid', async () => {
-    (certificateValidationService.isCertificateValid as jest.Mock).mockResolvedValue(false);
+    mockedIsCertificateValid.mockResolvedValue({ isValid: false, roleList: [] });
 
     await expect(createUnsignedJws(MOCK_CARD_CERTIFICATE, MOCK_CHALLENGE)).rejects.toThrow(UserfacingError);
 
@@ -74,7 +76,7 @@ describe('Signing Service with Certificate Validation', () => {
 
   it('should throw UserfacingError when certificate validation throws an error', async () => {
     const validationError = new Error('Validation failed');
-    (certificateValidationService.isCertificateValid as jest.Mock).mockRejectedValue(validationError);
+    mockedIsCertificateValid.mockRejectedValue(validationError);
 
     await expect(createUnsignedJws(MOCK_CARD_CERTIFICATE, MOCK_CHALLENGE)).rejects.toThrow(UserfacingError);
 
@@ -87,7 +89,7 @@ describe('Signing Service with Certificate Validation', () => {
   });
 
   it('should handle RSA signature type correctly', async () => {
-    (certificateValidationService.isCertificateValid as jest.Mock).mockResolvedValue(true);
+    mockedIsCertificateValid.mockResolvedValue({ isValid: true, roleList: [] });
     ConnectorConfig.setAuthSignParameter({ signatureType: SIGNATURE_TYPES.RSA });
 
     const result = await createUnsignedJws(MOCK_CARD_CERTIFICATE, MOCK_CHALLENGE);
@@ -97,7 +99,7 @@ describe('Signing Service with Certificate Validation', () => {
   });
 
   it('should handle ECC signature type correctly', async () => {
-    (certificateValidationService.isCertificateValid as jest.Mock).mockResolvedValue(true);
+    mockedIsCertificateValid.mockResolvedValue({ isValid: true, roleList: [] });
     ConnectorConfig.setAuthSignParameter({ signatureType: SIGNATURE_TYPES.ECC });
 
     const result = await createUnsignedJws(MOCK_CARD_CERTIFICATE, MOCK_CHALLENGE);

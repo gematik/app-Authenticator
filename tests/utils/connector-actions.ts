@@ -22,7 +22,12 @@
 
 import { HTTP_METHODS, httpClient } from '@/main/services/http-client';
 import { httpReqConfig } from '@/renderer/modules/connector/services';
-import { CONNECTOR_URLS, ESlotActions, ETerminalTypes } from '@tests/TestInfo';
+import { CONNECTOR_TEST_CONTEXT_PARAMETERS, CONNECTOR_URLS, ESlotActions, ETerminalTypes } from '@tests/TestInfo';
+import * as getCards from '@/renderer/modules/connector/connector_impl/get-cards-launcher';
+import ConnectorConfig from '@/renderer/modules/connector/connector_impl/connector-config';
+import { TContextParameter } from '@/renderer/modules/connector/type-definitions';
+import { TCard } from '@/renderer/modules/gem-idp/type-definitions';
+import { logger } from '@/renderer/service/logger';
 
 interface ConnectorActionConfig {
   terminal: ETerminalTypes;
@@ -95,6 +100,69 @@ const selectAction = () => {
   };
 };
 
+const DEFAULT_CARD_WAIT_TIMEOUT_MS = 30000;
+const DEFAULT_REMOTE_CARD_WAIT_TIMEOUT_MS = 5000;
+const DEFAULT_REMOTE_MANDANT_ID = 'mandant0002';
+const configuredCardWaitTimeout = Number(process.env.CARD_WAIT_TIMEOUT_MS);
+const CARD_WAIT_TIMEOUT_MS =
+  Number.isFinite(configuredCardWaitTimeout) && configuredCardWaitTimeout > 0
+    ? configuredCardWaitTimeout
+    : DEFAULT_CARD_WAIT_TIMEOUT_MS;
+const REMOTE_CARD_WAIT_TIMEOUT_MS = Math.min(CARD_WAIT_TIMEOUT_MS, DEFAULT_REMOTE_CARD_WAIT_TIMEOUT_MS);
+const CARD_POLL_INTERVAL_MS = 200;
+
+const contextFor = (terminal: ETerminalTypes): TContextParameter =>
+  terminal === ETerminalTypes.REMOTE
+    ? {
+        ...CONNECTOR_TEST_CONTEXT_PARAMETERS,
+        mandantId: process.env.REMOTE_MANDANT_ID ?? DEFAULT_REMOTE_MANDANT_ID,
+      }
+    : CONNECTOR_TEST_CONTEXT_PARAMETERS;
+
+const withContext = async <T>(context: TContextParameter, fn: () => Promise<T>): Promise<T> => {
+  const previous = ConnectorConfig.contextParameters;
+  ConnectorConfig.setContextParameters(context);
+  try {
+    return await fn();
+  } finally {
+    ConnectorConfig.setContextParameters(previous);
+  }
+};
+
+// CATS answers before the Konnektor has applied card changes, so poll GetCards until the expected state is visible.
+const waitUntilCardState = async (slots: number[], inserted: boolean, terminal: ETerminalTypes) => {
+  const timeoutMs = terminal === ETerminalTypes.REMOTE ? REMOTE_CARD_WAIT_TIMEOUT_MS : CARD_WAIT_TIMEOUT_MS;
+  const deadline = Date.now() + timeoutMs;
+  let occupiedSlots: string[] = [];
+  let lastError = '';
+  while (Date.now() < deadline) {
+    try {
+      const cards = (await getCards.launch()) as unknown as TCard[];
+      occupiedSlots = cards.filter(Boolean).map((card) => String(card.SlotId));
+      const hasExpectedState = slots.every((slot) => occupiedSlots.includes(String(slot)) === inserted);
+      if (hasExpectedState) {
+        return;
+      }
+      lastError = '';
+    } catch (e) {
+      // Konnektor may not know the card yet or reject the call context
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+    await new Promise((resolve) => setTimeout(resolve, CARD_POLL_INTERVAL_MS));
+  }
+  const expectedState = inserted ? 'visible' : 'not visible';
+  const message =
+    `Card(s) in slot(s) ${slots} on ${terminal} terminal expected to be ${expectedState} ` +
+    `in GetCards after ${timeoutMs} ms. ` +
+    `Last occupied slots: ${occupiedSlots.join(',') || 'none'}` +
+    (lastError ? `. Last error: ${lastError}` : '');
+  if (terminal === ETerminalTypes.REMOTE) {
+    logger.warn(message);
+    return;
+  }
+  throw new Error(message);
+};
+
 const execute = async () => {
   const { terminal, slots, actionType } = config;
   try {
@@ -105,22 +173,13 @@ const execute = async () => {
       throw new Error('Slots information is missing.');
     }
 
-    for (const slot of slots) {
-      const data = {
-        slotNumber: slot,
-        inserted: actionType === ESlotActions.INSERT,
-      };
-
-      await httpClient(HTTP_METHODS.POST, CONNECTOR_URLS[terminal], httpReqConfig(), data);
-      if (actionType === ESlotActions.INSERT) {
-        // sleep 100ms
-        await new Promise((resolve) => {
-          setTimeout(() => {
-            resolve(true);
-          }, 2000);
-        });
-      }
-    }
+    const inserted = actionType === ESlotActions.INSERT;
+    await Promise.all(
+      slots.map((slotNumber) =>
+        httpClient(HTTP_METHODS.POST, CONNECTOR_URLS[terminal], httpReqConfig(), { slotNumber, inserted }),
+      ),
+    );
+    await withContext(contextFor(terminal), () => waitUntilCardState(slots, inserted, terminal));
   } catch (e) {
     throw new Error(
       `Connector Action has failed. 

@@ -1,5 +1,19 @@
 # Release Authenticator
 
+## 4.17.3
+
+### Fixed
+- Korrekte Prüfung ungültiger Zertifikate bei der Signaturanfrage
+
+## 4.17.2
+
+### Added
+
+### Fixed
+
+### Security
+- Dependency updates
+
 ## 4.17.1
 
 ### Added

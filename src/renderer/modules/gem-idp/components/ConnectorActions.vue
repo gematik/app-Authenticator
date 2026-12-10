@@ -29,7 +29,7 @@ import { logger } from '@/renderer/service/logger';
 import { alertDefinedErrorWithDataOptional, escapeHTML } from '@/renderer/utils/utils';
 import { ERROR_CODES } from '@/error-codes';
 import { OAUTH2_ERROR_TYPE } from '@/renderer/modules/gem-idp/type-definitions';
-import { AuthFlowError } from '@/renderer/errors/errors';
+import { AuthFlowError, UserfacingError } from '@/renderer/errors/errors';
 import jsonwebtoken, { JwtPayload } from 'jsonwebtoken';
 import createJwe from '@/renderer/modules/gem-idp/sign-feature/create-jwe';
 import { getConfig } from '@/renderer/utils/get-configs';
@@ -102,6 +102,11 @@ export default defineComponent({
           this.$store.commit('idpServiceStore/setSmcbJwsSignature', jwsSignature);
         }
       } catch (err) {
+        // Let AuthFlow show the generic failed-login dialog for invalid card certificates.
+        if (err instanceof UserfacingError && err.code === ERROR_CODES.AUTHCL_0004) {
+          throw err;
+        }
+
         await this.handleErrors(err);
 
         await alertDefinedErrorWithDataOptional(ERROR_CODES.AUTHCL_1108);

@@ -30,6 +30,10 @@ export function isMacOS(): boolean {
   return os.platform() === 'darwin';
 }
 
+export function isWindows(): boolean {
+  return os.platform() === 'win32';
+}
+
 /**
  * @param isConfirmed
  */

@@ -39,7 +39,7 @@ export async function createUnsignedJws(cardCertificate: string, challenge: stri
     const skipCertValidation = getConfig(MOCK_CONNECTOR_CONFIG).value;
     if (!skipCertValidation) {
       // #!endif
-      const isValid = await isCertificateValid(cardCertificate);
+      const { isValid } = await isCertificateValid(cardCertificate);
       if (!isValid) {
         logger.error('Certificate validation failed');
         throw new UserfacingError(

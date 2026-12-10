@@ -29,6 +29,8 @@ if (process.platform !== 'win32') {
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jest-environment-jsdom',
+  // every worker loads the whole module graph; more workers than this only add contention
+  maxWorkers: '50%',
   globals: {},
   transform: {
     '^.+\\.mjs$': 'babel-jest',
@@ -58,9 +60,9 @@ module.exports = {
   moduleFileExtensions: ['vue', 'js', 'json', 'jsx', 'ts', 'tsx', 'node', 'mjs', 'cjs'],
   testMatch: ['<rootDir>/tests/**/*.spec.ts'],
   modulePathIgnorePatterns: ['__snapshots__'],
-  setupFiles: ['dotenv/config', './tests/jest-config/setup.ts'],
+  setupFiles: ['dotenv/config', './tests/jest-config/text-encoding.ts', './tests/jest-config/setup.ts'],
   coverageReporters: ['cobertura', 'lcov', 'text'],
-  transformIgnorePatterns: ['node_modules/(?!(flat|uuid|minimatch|tailwindcss|yaml|perfect-debounce|birpc|nostics)/)'],
+  transformIgnorePatterns: ['node_modules/(?!(flat|uuid|minimatch|tailwindcss|yaml|perfect-debounce|birpc|nostics|@peculiar|webcrypto-core|asn1js|@napi-rs/lzma)/)'],
   testResultsProcessor: './resultsProcessor.js',
   reporters: [
     'default',
