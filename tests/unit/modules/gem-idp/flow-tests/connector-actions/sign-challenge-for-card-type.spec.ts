@@ -25,7 +25,7 @@ import store from '@/renderer/store';
 import i18n from '@/renderer/i18n';
 import { ERROR_CODES } from '@/error-codes';
 import { ECardTypes } from '@/renderer/modules/connector/ECardTypes';
-import { AuthFlowError } from '@/renderer/errors/errors';
+import { AuthFlowError, UserfacingError } from '@/renderer/errors/errors';
 import { OAUTH2_ERROR_TYPE } from '@/renderer/modules/gem-idp/type-definitions';
 import * as utils from '@/renderer/utils/utils';
 
@@ -113,7 +113,8 @@ describe('ConnectorActions signChallengeForCardType', () => {
     const error = new Error('Some error');
     mockStoreDispatch.mockRejectedValueOnce(error);
 
-    await expect(wrapper.vm.signChallengeForCardType(ECardTypes.HBA)).rejects.toThrow(AuthFlowError);
+    const thrownError = await wrapper.vm.signChallengeForCardType(ECardTypes.HBA).catch((err: unknown) => err);
+    expect(thrownError).toBeInstanceOf(AuthFlowError);
 
     // Dispatch is called but fails
     expect(mockStoreDispatch).toHaveBeenCalledWith('connectorStore/getSignedAuthChallenge', {
@@ -129,13 +130,18 @@ describe('ConnectorActions signChallengeForCardType', () => {
     expect(spyAlertDefinedError).toHaveBeenCalledWith(ERROR_CODES.AUTHCL_1108);
 
     // The thrown error should have error code AUTHCL_1108 and SERVER_ERROR type
-    try {
-      await wrapper.vm.signChallengeForCardType(ECardTypes.HBA);
-    } catch (err) {
-      expect(err).toBeInstanceOf(AuthFlowError);
-      const authFlowErr = err as AuthFlowError;
-      expect(authFlowErr.message).toContain(`(${ERROR_CODES.AUTHCL_1108})`);
-      expect(authFlowErr.errorType).toBe(OAUTH2_ERROR_TYPE.SERVER_ERROR);
-    }
+    const authFlowErr = thrownError as AuthFlowError;
+    expect(authFlowErr.message).toContain(`(${ERROR_CODES.AUTHCL_1108})`);
+    expect(authFlowErr.errorType).toBe(OAUTH2_ERROR_TYPE.SERVER_ERROR);
+  });
+
+  it('should pass invalid card certificate errors to AuthFlow for the login failure dialog', async () => {
+    const error = new UserfacingError('Certificate validation failed', 'The provided certificate is not valid', 'AUTHCL_0004');
+    mockStoreDispatch.mockRejectedValueOnce(error);
+
+    await expect(wrapper.vm.signChallengeForCardType(ECardTypes.SMCB)).rejects.toBe(error);
+
+    expect(spyHandleErrors).not.toHaveBeenCalled();
+    expect(spyAlertDefinedError).not.toHaveBeenCalled();
   });
 });

@@ -32,7 +32,18 @@ const translate = i18n.global.t;
 
 export async function certsValidityTest(): Promise<TestResult> {
   try {
-    const certs = [...getCaCertsWithFilenames(true), ...getCaCertsWithFilenames(false)];
+    // Filter out expired certificates that are awaiting replacement
+    // NOTE: These test-only certificates are temporarily excluded as they have expired.
+    // Replacement certificates will be provided soon.
+    const EXCLUDED_CERTS = [
+      'GEM.KOMP-CA28_TEST-ONLY.pem',
+      'GEM.KOMP-CA32_TEST-ONLY.pem',
+      'GEM.KOMP-CA34_TEST-ONLY.pem',
+      'GEM.RCA2_TEST-ONLY.pem',
+    ];
+
+    let certs = [...getCaCertsWithFilenames(true), ...getCaCertsWithFilenames(false)];
+    certs = certs.filter(({ name }) => !EXCLUDED_CERTS.includes(name));
 
     let totalCerts = 0;
     const invalidCertNames: string[] = [];

@@ -1,4 +1,5 @@
-# Install Node.js 22
+# Install Node.js 24
+brew "node@24"
 
 # Install wget
 brew "wget"
@@ -8,3 +9,8 @@ brew "unzip"
 
 # xcode
 brew "xcodes"
+
+# Ruby version manager (Ruby version is pinned in .ruby-version, needed for fastlane)
+brew "rbenv"
+brew "ruby-build"
+brew "libyaml"

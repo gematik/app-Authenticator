@@ -39,14 +39,6 @@ Object.defineProperty(global, 'crypto', {
   value: new Crypto(),
 });
 
-/**
- * Add missing TextEncoder functionality
- */
-if (typeof global.TextEncoder === 'undefined') {
-  const { TextEncoder } = require('util');
-  global.TextEncoder = TextEncoder;
-}
-
 jest.mock('electron', () => ({
   ipcRenderer: {
     send: () => {},
@@ -70,7 +62,8 @@ Object.defineProperty(window, 'api', {
 
 // mock path of config for test
 const TEST_CONFIG_DIR_PATH = (process.env.APPDATA || process.env.HOME + '/')?.replace('Roaming', 'Local');
-const TEST_CONFIG_FILE_NAME = 'test-config.json';
+// one file per jest worker, otherwise parallel workers clear each other's config
+const TEST_CONFIG_FILE_NAME = `test-config-${process.env.JEST_WORKER_ID ?? 1}.json`;
 const TEST_CONFIG_FILE_PATH = path.join(TEST_CONFIG_DIR_PATH, PRODUCT_NAME, TEST_CONFIG_FILE_NAME);
 fs.mkdirSync(path.join(TEST_CONFIG_DIR_PATH, PRODUCT_NAME), { recursive: true });
 

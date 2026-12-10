@@ -40,8 +40,7 @@ describe('test winston logger', () => {
     // write the log
     logger.info(loggedText);
 
-    // wait for log file changes
-    await sleep();
+    await waitForLog(loggedText);
   });
 
   it('creates log file properly', function () {
@@ -59,6 +58,7 @@ describe('test winston logger', () => {
       throw new Error('some error text');
     } catch (e) {
       logger.error('Error: ', e, { more: 'even more data' });
+      await waitForLog('Stack: Error: some error text');
       const logFileContent = fs.readFileSync(getLogFilePath(), 'utf8');
 
       expect(logFileContent.includes('Stack: Error: some error text')).toBeTruthy();
@@ -66,31 +66,30 @@ describe('test winston logger', () => {
   });
 
   it('logs data properly', async function () {
+    const expected = 'Data: {\n' + '  "code": "nice code"\n' + '}';
     logger.error('Some important data: ', { code: 'nice code' });
 
-    // wait a second for the log file to be written
-    await sleep();
+    await waitForLog(expected);
     const logFileContent = fs.readFileSync(getLogFilePath(), 'utf8');
 
-    expect(logFileContent.includes('Data: {\n' + '  "code": "nice code"\n' + '}')).toBeTruthy();
+    expect(logFileContent.includes(expected)).toBeTruthy();
   });
 
   it('logs array properly', async function () {
+    const expected = '  Data: [\n' + '  "test",\n' + '  "test2",\n' + '  "test3"\n' + ']';
     logger.error('Some important data: ', ['test', 'test2', 'test3']);
 
-    // wait a second for the log file to be written
-    await sleep();
+    await waitForLog(expected);
     const logFileContent = fs.readFileSync(getLogFilePath(), 'utf8');
 
-    expect(logFileContent.includes('  Data: [\n' + '  "test",\n' + '  "test2",\n' + '  "test3"\n' + ']')).toBeTruthy();
+    expect(logFileContent.includes(expected)).toBeTruthy();
   });
 
   it('logs second string properly', async function () {
     const string = 'string';
     logger.error('Some important data: ', string);
 
-    // wait a second for the log file to be written
-    await sleep();
+    await waitForLog('Data: ' + string);
     const logFileContent = fs.readFileSync(getLogFilePath(), 'utf8');
 
     expect(logFileContent.includes('Data: ' + string)).toBeTruthy();
@@ -111,4 +110,12 @@ function zeroFill(i: number): string {
   return (i < 10 ? '0' : '') + i;
 }
 
-const sleep = () => new Promise((resolve) => setTimeout(resolve, 3000));
+// winston writes asynchronously, so poll until the text is in the file (max 3s)
+async function waitForLog(text: string): Promise<void> {
+  for (let i = 0; i < 30; i++) {
+    if (fs.existsSync(getLogFilePath()) && fs.readFileSync(getLogFilePath(), 'utf8').includes(text)) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}

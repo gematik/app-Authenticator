@@ -12,3 +12,18 @@ exclude:
     - src/renderer/modules/connector/connector_impl/connector-config.ts
     - src/renderer/modules/gem-idp/services/jwt-x5c-validation-service.ts
     - src/renderer/modules/gem-idp/store/idp-service-store.ts
+
+# The upstream fix exists only on the master branch and has not been released yet.
+ignore:
+  SNYK-JS-FLAT-22148819:
+    - '*':
+        reason: No fixed version is available.
+        expires: 2026-12-31T00:00:00.000Z
+  SNYK-JS-PICOMATCH-23050693:
+    - '*':
+        reason: Upstream fix is not published; remove this ignore when a fixed release is available.
+        expires: 2026-12-31T00:00:00.000Z
+  SNYK-JS-XML2JS-23400633:
+    - '*':
+        reason: No fixed version is available; reassess when an upstream release is published.
+        expires: 2026-12-31T00:00:00.000Z

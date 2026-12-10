@@ -21,16 +21,18 @@
  */
 
 import { MainPathProvider } from '@/main/services/main-path-provider';
-import { isMacOS } from '@tests/utils';
+import { isMacOS, isWindows } from '@tests/utils';
 
 describe('MainPathProvider', () => {
   it('MainPathProvide -> genLogDirectoryPath', async function () {
     if (isMacOS()) {
       expect(MainPathProvider.logDirectoryPath).toMatch(/^\/Users\/[^/]+\/Library\/Logs\/authenticator-logging$/);
-    } else {
+    } else if (isWindows()) {
       expect(MainPathProvider.logDirectoryPath).toMatch(
         /^C:\\Users\\[^\\]+\\AppData\\Local\\Temp\\authenticator-logging$/,
       );
+    } else {
+      expect(MainPathProvider.logDirectoryPath).toMatch(/^\/tmp\/authenticator-logging$/);
     }
   });
 
@@ -42,9 +44,13 @@ describe('MainPathProvider', () => {
       expect(MainPathProvider.genZipLogDirectoryPath(MainPathProvider.logDirectoryPath)).toMatch(
         /^\/Users\/[^/]+\/Library\/Logs\/authenticator-logging\/authenticator-logData_2024-12-31_23-59-59.zip$/,
       );
-    } else {
+    } else if (isWindows()) {
       expect(MainPathProvider.genZipLogDirectoryPath(MainPathProvider.logDirectoryPath)).toMatch(
         /^C:\\Users\\[^\\]+\\AppData\\Local\\Temp\\authenticator-logging\\authenticator-logData_2024-12-31_23-59-59.zip$/,
+      );
+    } else {
+      expect(MainPathProvider.genZipLogDirectoryPath(MainPathProvider.logDirectoryPath)).toMatch(
+        /^\/tmp\/authenticator-logging\/authenticator-logData_2024-12-31_23-59-59.zip$/,
       );
     }
   });

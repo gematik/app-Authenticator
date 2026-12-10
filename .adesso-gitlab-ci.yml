@@ -1,0 +1,210 @@
+# -----------------------------------------------------------------------------
+# Minimal-Pipeline für schnelles Dev-Feedback: Lint, Unit-Tests, Build, (optional) Integrationstests.
+# -----------------------------------------------------------------------------
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - when: always
+
+stages:
+  - setup
+  - lint
+  - test
+  - build
+  # - integration
+  - security
+
+variables:
+  NODE_VERSION: "24.22.3"      # electron@44 & Co. verlangen Node >= 22.12
+  npm_config_cache: "$CI_PROJECT_DIR/.npm-cache"
+  npm_config_fetch_retries: "5"
+  npm_config_fetch_retry_factor: "3"
+  npm_config_fetch_retry_mintimeout: "20000"
+  npm_config_fetch_retry_maxtimeout: "60000"
+  npm_config_maxsockets: "2"  # weniger parallele Requests -> weniger 429
+  npm_config_audit: "false"   # kein zusätzlicher Audit-Request (Dependency-Scanning läuft eh separat)
+  npm_config_fund: "false"
+  npm_config_registry: "https://registry.npmjs.org/"
+  ELECTRON_CACHE: "$CI_PROJECT_DIR/.electron-cache"  # Electron-Binary ebenfalls cachen
+  REPORT_DIR: "reports"
+
+default:
+  image: node:${NODE_VERSION}
+
+.linux_runner: &linux_runner
+  tags:
+    - medium
+
+# -----------------------------------------------------------------------------
+# SETUP: Dependencies installieren, einmal pro Pipeline, wird für nachfolgende Jobs gecacht
+# -----------------------------------------------------------------------------
+setup:
+  <<: *linux_runner
+  stage: setup
+  timeout: 20m
+  retry:
+    max: 2
+    when:
+      - script_failure
+  cache:
+    key:
+      files:
+        - package-lock.json
+      prefix: npm
+    fallback_keys:
+      - npm-cache-default
+    paths:
+      - .npm-cache/
+      - .electron-cache/
+    policy: pull-push
+    when: always                      # WICHTIG: Cache auch bei fehlgeschlagenem Job speichern
+  script:
+    - node --version
+    - npm --version
+    - mkdir -p "$REPORT_DIR" .electron-cache
+    - npm run ci:gitlab
+    # nur die Teile des postinstall ausführen, die unter Linux funktionieren
+    - npx patch-package
+    - node ./build/update-licenses.ts
+    # Falls build:electron die Electron-Binary braucht, die nächste Zeile aktivieren:
+    # - node node_modules/electron/install.js
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+# -----------------------------------------------------------------------------
+# LINT
+# -----------------------------------------------------------------------------
+lint:
+  <<: *linux_runner
+  stage: lint
+  needs: ["setup"]
+  script:
+    - npm run lockfile:check
+    - npm run lint:ci
+  artifacts:
+    when: always
+    paths:
+      - reports/eslint-report.xml
+    reports:
+      junit: reports/eslint-report.xml
+
+# -----------------------------------------------------------------------------
+# UNIT TESTS
+# -----------------------------------------------------------------------------
+unit-tests:
+  <<: *linux_runner
+  stage: test
+  needs: ["setup"]
+  script:
+    - npm run test:unit -- --silent
+  after_script:
+    # Reports an feste Namen verschieben, analog zum bisherigen Jenkinsfile
+    - mkdir -p ./reports
+    - mv -f jenkins-jest-test-report.xml ./reports/unit-test-report.xml
+    - mv -f ./coverage/lcov.info ./reports/unit-lcov.info
+  artifacts:
+    when: always
+    paths:
+      - reports/unit-test-report.xml
+      - reports/unit-lcov.info
+    reports:
+      junit: reports/unit-test-report.xml
+
+# -----------------------------------------------------------------------------
+# BUILD: Electron Desktop App (Prod)
+# Läuft immer -> zeigt sofort, ob ein Commit den Build kaputt macht.
+#
+# Der native Rebuild (@electron/rebuild) von electron-edge-js wird bewusst
+# übersprungen (-c.npmRebuild=false): Das Paket ist Windows/.NET-spezifisch und
+# lässt sich unter Linux nicht gegen die V8-Header von Electron 44 kompilieren.
+# Die Schritte entsprechen dem npm-Script "electron:build", nur mit diesem Flag.
+# Das echte Windows-Release sollte auf einem Windows-Runner gebaut werden.
+# -----------------------------------------------------------------------------
+build:electron:
+  <<: *linux_runner
+  stage: build
+  needs: ["setup"]
+  variables:
+    NODE_ENV: "production"
+  script:
+    - npx cross-env NODE_ENV=production webpack
+    - npx electron-builder build --config builder.config.js --publish onTag -c.npmRebuild=false
+  artifacts:
+    paths:
+      - release/
+    expire_in: 3 days
+
+# Mock-Version des Builds, z.B. für lokale Verifikation / E2E-Vorbereitung
+build:electron-mock:
+  <<: *linux_runner
+  stage: build
+  needs: ["setup"]
+  variables:
+    NODE_ENV: "production"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "release"'
+    - when: manual
+      allow_failure: true
+  script:
+    - npm run mock:build
+  artifacts:
+    paths:
+      - release/
+    expire_in: 3 days
+
+# ---------------------------------------------------------
+# Stage: security
+# ---------------------------------------------------------
+include:
+  - template: Security/Dependency-Scanning.gitlab-ci.yml
+
+gemnasium-dependency_scanning:
+  stage: security
+
+# -----------------------------------------------------------------------------
+# INTEGRATION TESTS: brauchen echte Konnektor-Hardware + Credentials.
+# Standardmäßig manuell auslösbar, damit die Pipeline nicht rot wird,
+# solange Konnektor-Zugriff/Locks noch nicht final eingerichtet sind.
+# Sobald Netzwerkzugriff steht: `when: manual` entfernen bzw. auf `rules` je Branch umstellen.
+# -----------------------------------------------------------------------------
+# .integration-test-template: &integration_test
+#   <<: *linux_runner
+#   stage: integration
+#   needs: ["setup"]
+#   when: manual
+#   allow_failure: true
+#   script:
+#     - cp "$CONNECTOR_ENV_FILE" .env
+#     - npm run test:integration -- --silent
+#   after_script:
+#     - mkdir -p ./reports
+#     - mv -f jenkins-jest-test-report.xml ./reports/integration-test-report.xml
+#   artifacts:
+#     when: always
+#     paths:
+#       - reports/integration-test-report.xml
+#     reports:
+#       junit: reports/integration-test-report.xml
+
+# integration-tests:koco:
+#   <<: *integration_test
+#   variables:
+#     CONNECTOR_ENV_FILE: "Koco.env"
+#   resource_group: konnektor-koco
+
+# integration-tests:rise:
+#   <<: *integration_test
+#   variables:
+#     CONNECTOR_ENV_FILE: "Rise.env"
+#   resource_group: konnektor-rise
+
+# integration-tests:secunet:
+#   <<: *integration_test
+#   variables:
+#     CONNECTOR_ENV_FILE: "Secunet.env"
+#   resource_group: konnektor-secunet

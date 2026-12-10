@@ -21,6 +21,8 @@
  */
 
 const appConfigFactory = require('./app-config');
+const fs = require('fs');
+const path = require('path');
 const FORCE_SIGNING = false;
 const appConfig = appConfigFactory();
 const year = new Date().getFullYear();
@@ -56,6 +58,13 @@ module.exports = {
   productName: appConfig.title,
   buildVersion: require('./package.json').version,
   buildDependenciesFromSource: true,
+  afterPack: async (context) => {
+    if (context.electronPlatformName !== 'win32') return;
+
+    const werHelper = path.join(context.appOutDir, 'electron_wer.dll');
+    const renamedWerHelper = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}_wer.dll`);
+    fs.copyFileSync(werHelper, renamedWerHelper);
+  },
   copyright: 'Copyright ' + year + ' ${author}',
   extraResources: [
     {
@@ -84,7 +93,7 @@ module.exports = {
       },
     ],
   },
-  files: ['!*', 'dist_electron/*', '!**/node_gyp_bins'],
+  files: ['!*', 'dist_electron/*', '!**/node_gyp_bins', '!**/node_modules/@esbuild/**'],
   forceCodeSigning: FORCE_SIGNING,
   nsis: {
     unicode: true,
@@ -119,14 +128,17 @@ module.exports = {
     gatekeeperAssess: false,
   },
   mac: {
+    files: ['!**/node_modules/electron-edge-js/**'],
     asarUnpack: ['**/*.node'],
+    // Electron 45 packages architecture-specific Corepack files in app.asar.
+    mergeASARs: false,
     target: getMacTargets(),
     hardenedRuntime: true,
     entitlements: './build/entitlements/entitlements.dmg.plist',
     entitlementsInherit: './build/entitlements/entitlements.dmg.plist',
     forceCodeSigning: true,
     category: 'public.app-category.utilities',
-    bundleVersion: '18',
+    bundleVersion: '20',
     extendInfo: IS_MOCK
       ? {}
       : {

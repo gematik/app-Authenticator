@@ -122,12 +122,6 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.(json5?|ya?ml)$/, // target json, json5, yaml and yml files
-        type: 'javascript/auto',
-        loader: '@intlify/vue-i18n-loader',
-        include: resolve(__dirname, 'src/renderer/i18n/translations'),
-      },
-      {
         test: /\.css$/,
         use: ['style-loader', 'css-loader', 'postcss-loader'],
       },

@@ -43,7 +43,13 @@ database: [Documentation](https://wiki.gematik.de/x/4jxCH)
 
 ### Getting Started
 
-Clone this repository and run `npm install` to install all necessary dependencies.
+Clone this repository and install all necessary dependencies:
+
+- Outside the gematik network: `npm run ci:local` (uses `https://registry.npmjs.org/`)
+- Inside the gematik network: `npm ci` (uses the Nexus registry configured in `.npmrc`)
+
+`package-lock.json` intentionally contains no `resolved` URLs, so the same lockfile works with any registry. Do not
+commit `resolved` entries; `npm run lockfile:check` fails if they reappear.
 
 Then run  `npm run dev` to start the Authenticator locally.
 

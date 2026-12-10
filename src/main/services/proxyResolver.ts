@@ -154,7 +154,7 @@ async function getIpAddress(url: string): Promise<string | false> {
     const timer = setTimeout(() => {
       logger.debug(`DNS lookup timed out for hostname: ${hostname}`);
       resolve(false);
-    }, 200);
+    }, 2000);
 
     dns.lookup(hostname, (err: NodeJS.ErrnoException | null, address: string) => {
       clearTimeout(timer);
