@@ -126,7 +126,7 @@ async function createWindow() {
       devTools,
       sandbox: false, // necessary for us after version 20 as we use NodeJS features in the preload.ts
       webSecurity: appConfig.webSecurity,
-      allowRunningInsecureContent: appConfig.webSecurity,
+      allowRunningInsecureContent: appConfig.allowRunningInsecureContent,
       nodeIntegration: false, // we always keep this FALSE as it is secure
       contextIsolation: true, // we always keep this TRUE as it is secure
       preload: path.join(__dirname, 'preload.js'),
