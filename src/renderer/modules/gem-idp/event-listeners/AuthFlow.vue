@@ -92,7 +92,6 @@ export default defineComponent({
       attemptId: '',
       // awaiting auth flow requests
       authQueue: [] as {
-        event: Event;
         args: TOidcProtocol2UrlSpec;
         loginAttemptId: string;
       }[],
@@ -124,7 +123,7 @@ export default defineComponent({
     window.api.on(IPC_START_AUTH_FLOW_EVENT, this.createQueue);
   },
   methods: {
-    async createQueue(event: Event, args: TOidcProtocol2UrlSpec) {
+    async createQueue(args: TOidcProtocol2UrlSpec) {
       logStep('Step: createQueue');
 
       // Disarm the close timer scheduled by quit() — multi-card flow #2 lands here.
@@ -138,11 +137,11 @@ export default defineComponent({
       this.attemptId = loginAttemptId;
 
       if (this.isAuthProcessActive) {
-        this.authQueue.push({ event, args, loginAttemptId });
+        this.authQueue.push({ args, loginAttemptId });
         logger.info('Auth process is already active, adding to queue');
         return;
       } else {
-        await this.startAuthenticationFlow(event, args);
+        await this.startAuthenticationFlow(args);
       }
     },
     async finishAndStartNextFlow(hasCurrentFlowFailed = false): Promise<void> {
@@ -195,7 +194,7 @@ export default defineComponent({
       if (!hasCurrentFlowFailed) {
         const nextFlow = this.authQueue.shift();
         if (nextFlow) {
-          await this.startAuthenticationFlow(nextFlow.event, nextFlow.args);
+          await this.startAuthenticationFlow(nextFlow.args);
         } else {
           this.quit(wasServerMode);
         }
@@ -208,13 +207,13 @@ export default defineComponent({
 
         const nextFlow = this.authQueue.shift();
         if (nextFlow) {
-          await this.startAuthenticationFlow(nextFlow.event, nextFlow.args);
+          await this.startAuthenticationFlow(nextFlow.args);
         } else {
           this.quit(wasServerMode);
         }
       }
     },
-    async startAuthenticationFlow(_: Event, args: TOidcProtocol2UrlSpec): Promise<void> {
+    async startAuthenticationFlow(args: TOidcProtocol2UrlSpec): Promise<void> {
       logger.info('\n\n\n');
       logger.info('###############################################');
       logger.info('#### New Authentication Flow is started! ######');

@@ -77,7 +77,7 @@ export function filterCardTypeFromScope(challengePath: string): { card_type: ECa
 export async function getCardTypeFromScope(
   foundCardType: ECardTypes,
   args: TOidcProtocol2UrlSpec,
-  createQueue: any,
+  createQueue: (args: TOidcProtocol2UrlSpec) => void,
 ): Promise<ECardTypes> {
   try {
     const filteredChallengePath = filterCardTypeFromScope(args.challenge_path!);
@@ -94,7 +94,7 @@ export async function getCardTypeFromScope(
         // here — the RP sends it itself. Legacy mode still queues it internally.
         if (!args.serverMode) {
           // replace the cardType parameter with SMCB and add it to the queue
-          createQueue(new Event(''), {
+          createQueue({
             ...args,
             challenge_path: filteredChallengePath.challenge_path.replace(
               'cardType=' + foundCardType,

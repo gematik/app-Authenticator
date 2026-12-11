@@ -32,7 +32,7 @@ const translate = i18n.global.t;
 /**
  * Listener for main process warnings
  */
-window.api.on(IPC_WARN_USER, (_: Event, args: TUserWarnObject) => {
+window.api.on(IPC_WARN_USER, (args: TUserWarnObject) => {
   const { swalOptions, data } = args;
   Swal.fire({
     ...swalOptions,
