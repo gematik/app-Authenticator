@@ -65,7 +65,7 @@ exports[`base template screen renders with settings button 1`] = `
     <div
       class="text-sm cursor-default"
       id="lblVersion"
-      title="4.17.2"
+      title="4.17.3"
     >
       Version dev 
     </div>
